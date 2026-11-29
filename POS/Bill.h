@@ -17,10 +17,12 @@ namespace pos {
 		double specialPercent = 0;
 		double amountReceived = 0;
 		std::string date, time;
+		double specialAmount = 0;
 	};
 	class BillCalculator {
 	public:
-		BillTotals compute(const std::vector<std::pair<Product, double>>& items, double seasonalPercent, double specialPercent) const;
+		BillTotals compute(const std::vector<std::pair<pos::Product, double>>& items, double seasonalPercent, double specialPercent, double specialAmount = 0) const;
+		double specialDiscountLimit(const std::vector<std::pair<pos::Product, double>>& items) const;
 	};
 	class Bill {
 		std::string billId, customerName, orderId;

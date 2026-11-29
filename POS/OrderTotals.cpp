@@ -11,7 +11,7 @@ namespace pos {
     }
 
     OrderTotals computeTotals(const Order& order, const IProductRepository& products,
-        double seasonalPercent, double specialPercent)
+        double seasonalPercent, double specialPercent, double specialAmount)
     {
         std::vector<std::pair<Product, double>> lines;
         for (const OrderItem& item : order.items) {
@@ -22,7 +22,7 @@ namespace pos {
         }
 
         BillCalculator calculator;   // the same class the saved bill uses
-        const BillTotals t = calculator.compute(lines, seasonalPercent, specialPercent);
+        const BillTotals t = calculator.compute(lines, seasonalPercent, specialPercent, specialAmount);
 
         OrderTotals totals;
         totals.withoutTax = t.withoutTax;

@@ -21,6 +21,6 @@ namespace pos {
     // The maths is done by BillCalculator, so the live total matches the saved bill.
     // With no percents given you get the total before seasonal/special discount.
     OrderTotals computeTotals(const Order& order, const IProductRepository& products,
-        double seasonalPercent = 0, double specialPercent = 0);
+        double seasonalPercent = 0, double specialPercent = 0, double specialAmount = 0);
 
 } // namespace pos
