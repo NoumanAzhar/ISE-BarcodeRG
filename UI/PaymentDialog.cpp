@@ -22,6 +22,7 @@
 namespace {
 
 enum ModeIndex { CashIndex, CardIndex, WalletIndex };
+enum SpecialUnitIndex { PercentIndex, AmountIndex };
 
 const QStringList kBanks = { "Meezan Bank", "HBL", "MCB", "UBL", "ABL" };
 const QStringList kWallets = { "JazzCash", "EasyPaisa", "NayaPay" };
@@ -61,8 +62,11 @@ PaymentDialog::PaymentDialog(const PaymentQuote& quote, QWidget* parent)
 
     m_special = new NeuLineEdit(card);
     m_special->setPlaceholderText("0");
-    m_special->setMaxLength(5);
-    m_special->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,2}([.][0-9]{0,2})?"), m_special));
+    m_special->setMaxLength(12);
+    m_special->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,9}([.][0-9]{0,2})?"), m_special));   // a percent or a PKR amount; the range is checked in parseSpecial
+
+    m_specialUnit = new NeuSegmented(QStringList{ "%", "PKR" }, card);
+    m_specialUnit->setCurrentIndex(PercentIndex);
 
     m_received = new NeuLineEdit(card);
     m_received->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9]{0,9}"), m_received));   // whole rupees only, no decimal point
@@ -70,9 +74,7 @@ PaymentDialog::PaymentDialog(const PaymentQuote& quote, QWidget* parent)
 
     auto* amounts = new QHBoxLayout;
     amounts->setSpacing(2);
-    amounts->addWidget(makeField(QStringLiteral("Special discount (up to %1%)")
-                                     .arg(QLocale::c().toString(pos::kMaxSpecialPercent, 'f', 0)),
-                                 m_special, card), 1);
+    amounts->addWidget(makeField("Discount", m_special, card), 1);
     amounts->addWidget(m_receivedField, 1);
 
     m_change = makeLabel(QString(), "hint", card);
@@ -85,6 +87,8 @@ PaymentDialog::PaymentDialog(const PaymentQuote& quote, QWidget* parent)
     cardLayout->addWidget(m_mode);
     cardLayout->addWidget(m_merchant);
     cardLayout->addSpacing(4);
+    cardLayout->addWidget(makeLabel("SPECIAL DISCOUNT", "sectionTitle", card));
+    cardLayout->addWidget(m_specialUnit);
     cardLayout->addLayout(amounts);
     cardLayout->addWidget(m_change);
 
@@ -110,6 +114,7 @@ PaymentDialog::PaymentDialog(const PaymentQuote& quote, QWidget* parent)
     });
     connect(m_merchant, &QComboBox::currentIndexChanged, this, &PaymentDialog::refresh);
     connect(m_special, &QLineEdit::textChanged, this, &PaymentDialog::refresh);
+    connect(m_specialUnit, &NeuSegmented::currentChanged, this, &PaymentDialog::refresh);
     connect(m_received, &QLineEdit::textEdited, this, [this]() {
         m_receivedEdited = true;
         refresh();
@@ -146,29 +151,42 @@ QString PaymentDialog::merchant() const
     return (needsMerchant() && m_merchant->currentIndex() >= 0) ? m_merchant->currentText() : QString();
 }
 
-bool PaymentDialog::parseSpecial(double& percent) const
+bool PaymentDialog::specialIsPercent() const
 {
-    percent = 0;
+    return m_specialUnit->currentIndex() == PercentIndex;
+}
+
+bool PaymentDialog::parseSpecial(double& value) const
+{
+    value = 0;
     const QString text = m_special->text().trimmed();
     if (text.isEmpty())
         return true;
     bool ok = false;
-    const double value = QLocale::c().toDouble(text, &ok);
-    if (!ok || value < 0 || value > pos::kMaxSpecialPercent)
+    const double typed = QLocale::c().toDouble(text, &ok);
+    if (!ok || typed < 0)
         return false;
-    percent = value;
+    if (specialIsPercent() && typed > pos::kMaxSpecialPercent)
+        return false;                             // a percent can only go up to the shop limit
+    value = typed;
     return true;
 }
 
 double PaymentDialog::specialPercent() const
 {
-    double percent = 0;
-    return parseSpecial(percent) ? percent : 0.0;
+    double value = 0;
+    return (specialIsPercent() && parseSpecial(value)) ? value : 0.0;
+}
+
+double PaymentDialog::specialAmount() const
+{
+    double value = 0;
+    return (!specialIsPercent() && parseSpecial(value)) ? value : 0.0;
 }
 
 double PaymentDialog::payable() const
 {
-    return m_quote.payableFor ? m_quote.payableFor(specialPercent()) : 0.0;
+    return m_quote.payableFor ? m_quote.payableFor(specialPercent(), specialAmount()) : 0.0;
 }
 
 double PaymentDialog::amountReceived() const
@@ -198,11 +216,16 @@ void PaymentDialog::fillMerchants()
 
 void PaymentDialog::refresh()
 {
-    double percent = 0;
-    const bool specialOk = parseSpecial(percent);
+    double typed = 0;
+    bool specialOk = parseSpecial(typed);
+    // a PKR discount cannot be more than the amount there is to pay
+    if (specialOk && !specialIsPercent() && typed > m_quote.payableFor(0, 0) + kCent)
+        specialOk = false;
     m_special->setState(specialOk ? QString() : QStringLiteral("invalid"));
 
-    const double toPay = specialOk ? m_quote.payableFor(percent) : m_quote.payableFor(0);
+    const double percent = specialIsPercent() ? typed : 0.0;
+    const double amount = specialIsPercent() ? 0.0 : typed;
+    const double toPay = specialOk ? m_quote.payableFor(percent, amount) : m_quote.payableFor(0, 0);
     m_total->setText(formatPkr(toPay));
 
     m_merchant->setVisible(needsMerchant());
@@ -219,8 +242,11 @@ void PaymentDialog::refresh()
     QString changeText;
     QString changeState;
     if (!specialOk) {
-        changeText = QStringLiteral("The special discount can be up to %1%.")
-                         .arg(QLocale::c().toString(pos::kMaxSpecialPercent, 'f', 0));
+        if (specialIsPercent())
+            changeText = QStringLiteral("The special discount can be up to %1%.")
+            .arg(QLocale::c().toString(pos::kMaxSpecialPercent, 'f', 0));
+        else
+            changeText = QStringLiteral("The special discount cannot be more than the amount to pay.");
         changeState = "invalid";
     } else if (isCash()) {
         bool ok = false;

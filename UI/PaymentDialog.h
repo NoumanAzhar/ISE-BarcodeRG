@@ -17,7 +17,8 @@ class QWidget;
 // What the dialog needs to know about the bill it is asking payment for.
 struct PaymentQuote {
     double seasonalPercent = 0;                    // season offer already in the price (0 = none)
-    std::function<double(double)> payableFor;      // amount to pay after a special discount of x percent
+    double maxSpecialAmount = 0;
+   std::function<double(double, double)> payableFor;
 };
 
 // Asks how the bill is paid: mode (and bank or wallet), an optional special
@@ -30,13 +31,15 @@ public:
 
     pos::PaymentMode mode() const;      // Cash, Card or Wallet
     QString merchant() const;           // the bank or wallet picked from the list; empty for Cash
-    double specialPercent() const;      // 0 when none
+    double specialPercent() const;      // percent; 0 when none or when PKR is chosen
+    double specialAmount() const;       // PKR amount; 0 when none or when percent is chosen
     double amountReceived() const;      // cash: the amount typed (starts at the payable rounded up to a multiple of 10); 0 for card and wallet
 
 private:
     bool needsMerchant() const;
     bool isCash() const;
-    bool parseSpecial(double& percent) const;       // false when the text is not allowed
+    bool specialIsPercent() const;                  // true: the discount field holds a percent, false: a PKR amount
+    bool parseSpecial(double& value) const;         // the typed number; false when it is not allowed for the chosen unit
     double payable() const;
     void fillMerchants();               // banks for Card, wallets for Wallet
     void refresh();                     // totals, change, field visibility, Confirm enabled
@@ -48,6 +51,7 @@ private:
     NeuSegmented* m_mode = nullptr;
     QComboBox* m_merchant = nullptr;    // drop-down only: the cashier cannot type a name
     NeuLineEdit* m_special = nullptr;
+    NeuSegmented* m_specialUnit = nullptr;
     NeuLineEdit* m_received = nullptr;
     QWidget* m_receivedField = nullptr;
     QLabel* m_change = nullptr;

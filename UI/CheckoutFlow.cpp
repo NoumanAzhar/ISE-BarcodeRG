@@ -1,5 +1,5 @@
 #include "CheckoutFlow.h"
-
+#include "Data_Files.h"
 #include "AppServices.h"
 #include "BillDialog.h"
 #include "bill_pdf.h"
@@ -41,9 +41,12 @@ CheckoutFlow::Outcome CheckoutFlow::run(const QString& customerName,
     const double season = PosActions::seasonPercentToday(m_services);
     PaymentQuote quote;
     quote.seasonalPercent = season;
-    quote.payableFor = [this, &order, season](double special) {
-        return pos::computeTotals(order, m_services.products(), season, special).payable;
-    };
+    quote.maxSpecialAmount = pos::computeTotals(order, m_services.products(), 0.0,
+        pos::kMaxSpecialPercent, 0.0).specialDiscount;
+    quote.payableFor = [this, &order, season](double specialPercent, double specialAmount) {
+        return pos::computeTotals(order, m_services.products(), season,
+            specialPercent, specialAmount).payable;
+        };
 
     PaymentDialog dialog(quote, parent);
     if (dialog.exec() != QDialog::Accepted)
@@ -54,7 +57,7 @@ CheckoutFlow::Outcome CheckoutFlow::run(const QString& customerName,
     payment.merchant = dialog.merchant().toStdString();
     payment.amountReceived = dialog.amountReceived();
     payment.specialPercent = dialog.specialPercent();
-
+    payment.specialAmount = dialog.specialAmount();
     const pos::CheckoutResult result = m_services.checkout().checkout(order, payment);
     const QString message = QString::fromStdString(result.message);
 
