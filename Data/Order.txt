@@ -1,3 +1,4 @@
-00000126 2026-11-26 08:29:40 Walk-in - paid 892.00 cash - #
-00000226 2026-11-26 08:31:22 MUSA 03000000000 paid 997.00 cash - #
-00000326 - - Walk-in - on-hold 0.00 none - #
+00000130 2026-11-30 01:57:15 Walk-in - paid 160.00 cash - #
+00000230 - - Walk-in - on-hold 0.00 none - #
+00000330 2026-11-30 01:58:31 Walk-in - paid 88.00 wallet NayaPay #
+00000430 2026-11-30 02:03:41 Walk-in - paid 2414.00 cash - #
