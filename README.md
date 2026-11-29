@@ -1,10 +1,6 @@
 # ISE-BarcodeRG
 
-A C++ desktop application for generating and reading custom barcodes.
-
 Libraries: Qt 6.12 (UI), OpenCV (camera).
-
-Increment 1 : generate a barcode from a 6-digit number, save it as an image, and read it back from both an image file as well as the laptop camera.
 
 ## Setup (one time)
 
@@ -45,11 +41,6 @@ Increment 1 : generate a barcode from a 6-digit number, save it as an image, and
   Files in deeper folders (e.g. src/ui/) are NOT picked up.
 - Keep each .ui file next to its .h/.cpp, with one owner per .ui file.
 - Keep UI code (Qt) separate from barcode logic (plain C++ and OpenCV).
-
-## Team workflow
-
-- Never push to main directly. Work on your own branch and open a pull request.
-- Merge origin/main into your branch regularly.
 
 ## Troubleshooting
 
