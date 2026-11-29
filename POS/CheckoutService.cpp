@@ -216,4 +216,4 @@ namespace pos {
         return result;
     }
 
-} // namespace pos
+} // namespace pos
