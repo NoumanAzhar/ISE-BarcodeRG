@@ -39,6 +39,7 @@ namespace pos {
         std::string merchant;
         double amountReceived = 0;   // cash: 0 = collect cashToCollect(payable); card/wallet: ignored (exact)
         double specialPercent = 0;
+        double specialAmount = 0;
     };
 
     struct CheckoutResult {

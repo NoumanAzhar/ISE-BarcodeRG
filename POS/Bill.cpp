@@ -1,6 +1,7 @@
 #include<stdexcept>
 #include<cmath>
 #include"Bill.h"
+#include"Data_Files.h"
 using namespace std;
 namespace pos {
 	//we need to round some amounts to 2 decimal places
@@ -11,7 +12,7 @@ namespace pos {
 			return round(value * 100) / 100;
 		}
 	}
-	BillTotals BillCalculator::compute(const vector<pair<Product, double>>& items, double seasonalPercent, double specialPercent) const
+	BillTotals BillCalculator::compute(const vector<pair<pos::Product, double>>& items, double seasonalPercent, double specialPercent, double specialAmount) const
 	{
 		BillTotals t;
 		for (size_t i = 0; i < items.size(); i++)
@@ -25,7 +26,10 @@ namespace pos {
 		//base amount
 		double base = t.withoutTax + t.tax - t.productDiscount;
 		t.seasonalDiscount = base * (seasonalPercent / 100);
-		t.specialDiscount = base * (specialPercent / 100);
+		if (specialAmount > 0)
+			t.specialDiscount = specialAmount;	//the cashier typed a PKR amount
+		else
+			t.specialDiscount = base * (specialPercent / 100);
 		t.payable = base - t.seasonalDiscount - t.specialDiscount;
 		if (t.payable < 0)
 			t.payable = 0;
@@ -38,6 +42,21 @@ namespace pos {
 		return t;
 	}
 
+	double BillCalculator::specialDiscountLimit(const vector<pair<pos::Product, double>>& items) const
+	{
+		double withoutTax = 0, tax = 0, productDiscount = 0;
+		for (int i = 0; i < items.size(); i++)
+		{
+			const pos::Product& p = items[i].first;
+			double quantity = items[i].second;
+			withoutTax += p.unitPrice * quantity;
+			tax += p.tax * quantity;
+			productDiscount += p.discount * quantity;
+		}
+		double base = withoutTax + tax - productDiscount;
+		return roundTo2(base * (kMaxSpecialPercent / 100));
+	}
+
 	Bill::Bill(const string& billId, const string& customerName, const string& orderId,
 		const vector<pair<Product, double>>& items, const string& status, const BillAdjustments& adj) :
 		billId(billId), customerName(customerName), orderId(orderId), products(items), orderStatus(status), date(adj.date), time(adj.time)
@@ -45,7 +64,7 @@ namespace pos {
 		if (products.empty())
 			throw invalid_argument("Bill must have atleast 1 product");
 		BillCalculator calc;
-		totals = calc.compute(products, adj.seasonalPercent, adj.specialPercent);
+		totals = calc.compute(products, adj.seasonalPercent, adj.specialPercent, adj.specialAmount);
 		amountReceived = (adj.amountReceived == 0) ? totals.payable : adj.amountReceived;
 		balanceReturned = roundTo2(amountReceived - totals.payable);
 	}

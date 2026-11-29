@@ -1,6 +1,7 @@
 #include "CheckoutService.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <exception>
 #include <map>
 #include <set>
@@ -79,6 +80,10 @@ namespace pos {
             return fail(CheckoutStatus::InvalidPayment, "Enter the merchant name for card or wallet payments.");
         if (!(payment.specialPercent >= 0) || payment.specialPercent > kMaxSpecialPercent + kEpsilon)
             return fail(CheckoutStatus::InvalidSpecialDiscount, "The special discount must be between 0 and 8 percent.");
+        if (!isfinite(payment.specialAmount) || payment.specialAmount < 0)
+            return fail(CheckoutStatus::InvalidSpecialDiscount, "The special discount amount cannot be negative.");
+        if (payment.specialPercent > 0 && payment.specialAmount > 0)
+            return fail(CheckoutStatus::InvalidSpecialDiscount, "Enter the special discount either as a percentage or as an amount, not both.");
         if (!isfinite(payment.amountReceived) || payment.amountReceived < 0)
             return fail(CheckoutStatus::AmountTooLow, "Invalid amount received.");
 
@@ -138,7 +143,13 @@ namespace pos {
         //5. totals 
         const double seasonalPercent = seasons_.percentOn(order.date);
         BillCalculator calculator;
-        const BillTotals totals = calculator.compute(lines, seasonalPercent, payment.specialPercent);
+        const double specialLimit = calculator.specialDiscountLimit(lines);
+        if (payment.specialAmount > specialLimit + kEpsilon) {
+            char limitText[32];
+            snprintf(limitText, sizeof(limitText), "%.2f", specialLimit);
+            return fail(CheckoutStatus::InvalidSpecialDiscount, string("The special discount cannot be more than PKR ") + limitText + " (8 percent of the bill).");
+        }
+        const BillTotals totals = calculator.compute(lines, seasonalPercent, payment.specialPercent, payment.specialAmount);
         if(totals.withoutTax+totals.tax-totals.productDiscount< -kEpsilon)
             return fail(CheckoutStatus::InvalidTotal, "The discount is larger than the amount payable.");
         // Cash is taken in whole notes: with no amount given, the cashier collects the
@@ -200,6 +211,7 @@ namespace pos {
         BillAdjustments adj;
         adj.seasonalPercent = seasonalPercent;
         adj.specialPercent = payment.specialPercent;
+        adj.specialAmount = payment.specialAmount;
         adj.amountReceived = amountReceived;
         adj.date = order.date;
         adj.time = order.time;
