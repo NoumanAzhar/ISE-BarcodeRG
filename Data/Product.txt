@@ -7,7 +7,7 @@
 0007 323901 WATER500 Nestle_Water_500ml count 70.00 7.00 0.00 107 data/barcodes/323901.png 32 #
 0008 603097 OLPERS Olpers_Milk_1L count 340.00 34.00 10.00 32 data/barcodes/603097.png 60 #
 0009 385697 TAPAL Tapal_Danedar_190g count 380.00 38.00 0.00 26 data/barcodes/385697.png 38 #
-0010 582710 SOOPER Peek_Freans_Sooper count 40.00 4.00 2.00 79 data/barcodes/582710.png 58 #
+0010 582710 SOOPER Peek_Freans_Sooper count 40.00 4.00 2.00 77 data/barcodes/582710.png 58 #
 0011 629397 DALDA Dalda_Cooking_Oil_1L count 560.00 56.00 0.00 26 data/barcodes/629397.png 62 #
 0012 487602 KNORR Knorr_Noodles count 60.00 6.00 0.00 102 data/barcodes/487602.png 48 #
 0013 186104 PEPSI Pepsi_345ml count 80.00 8.00 5.00 70 data/barcodes/186104.png 18 #
